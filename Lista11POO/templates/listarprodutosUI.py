@@ -1,26 +1,38 @@
 import streamlit as st
 import pandas as pd
+import time
 from views import View
+
 
 class ListarProdutosUI:
     @staticmethod
     def main():
-        st.header("Catálogo de Produtos")
-        prods = View.produto_listar()
-        if not prods:
-            st.info("Nenhum produto disponível no momento.")
+        st.header("Produtos Disponíveis")
+        produtos = View.produto_listar()
+        if len(produtos) == 0:
+            st.write("Nenhum produto disponível.")
             return
-        dados = [{"ID": p.get_id(), "Produto": p.get_descricao(), "Categoria": (View.categoria_listar_id(p.get_id_categoria()).get_descricao() if View.categoria_listar_id(p.get_id_categoria()) else "-"), "Preço (R$)": f"{p.get_preco():.2f}", "Estoque Disponível": p.get_estoque()} for p in prods]
-        st.dataframe(pd.DataFrame(dados), hide_index=True)
-        st.divider()
+
+        dic = []
+        for p in produtos:
+            cat = View.categoria_listar_id(p.get_id_categoria())
+            dic.append({
+                "id": p.get_id(),
+                "descricao": p.get_descricao(),
+                "preco": p.get_preco(),
+                "estoque": p.get_estoque(),
+                "categoria": cat.get_descricao() if cat else ""
+            })
+        st.dataframe(pd.DataFrame(dic), hide_index=True)
+
         st.subheader("Inserir Produto no Carrinho")
-        prods_disponiveis = [p for p in prods if p.get_estoque() > 0]
-        if not prods_disponiveis: st.warning("Todos os produtos estão sem estoque.")
-        else:
-            prod_sel = st.selectbox("Escolha o produto", prods_disponiveis)
-            qtd = st.number_input("Quantidade", min_value=1, max_value=prod_sel.get_estoque(), step=1)
-            if st.button("Adicionar ao Carrinho"):
-                try:
-                    View.carrinho_inserir_produto(st.session_state["usuario_id"], prod_sel.get_id(), qtd)
-                    st.success(f"{qtd}x '{prod_sel.get_descricao()}' adicionado(s) ao carrinho!")
-                except Exception as e: st.error(str(e))
+        prod = st.selectbox("Selecione o produto", produtos)
+        qtd = st.number_input("Quantidade", value=1, step=1)
+        if st.button("Adicionar ao Carrinho"):
+            try:
+                View.carrinho_inserir_produto(st.session_state["cliente_id"], prod.get_id(), int(qtd))
+                st.success("Produto adicionado ao carrinho!")
+                time.sleep(1.5)
+                st.rerun()
+            except Exception as erro:
+                st.error(erro)

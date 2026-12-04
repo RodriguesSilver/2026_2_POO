@@ -1,17 +1,21 @@
 import streamlit as st
+import time
 from views import View
+
 
 class AbrirContaUI:
     @staticmethod
     def main():
         st.header("Abrir Conta no Sistema")
-        nome = st.text_input("Nome completo")
-        email = st.text_input("E-mail")
-        fone = st.text_input("Telefone")
-        senha = st.text_input("Senha", type="password")
-        if st.button("Cadastrar"):
+        nome = st.text_input("Informe o nome")
+        email = st.text_input("Informe o e-mail")
+        fone = st.text_input("Informe o fone")
+        senha = st.text_input("Informe a senha", type="password")
+        if st.button("Inserir"):
             try:
                 View.cliente_inserir(nome, email, fone, senha)
-                st.success("Conta criada! Vá para Entrar no Sistema.")
-            except Exception as e:
-                st.error(str(e))
+                st.success("Conta criada com sucesso!")
+                time.sleep(1.5)
+                st.rerun()
+            except Exception as erro:
+                st.error(erro)

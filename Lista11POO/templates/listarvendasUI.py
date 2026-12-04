@@ -1,20 +1,29 @@
 import streamlit as st
 import pandas as pd
 from views import View
-from models.cliente import ClienteDAO
+
 
 class ListarVendasUI:
     @staticmethod
     def main():
-        st.header("Relatório Geral de Vendas")
-        vendas = View.vendas_listar_todas()
-        if not vendas:
-            st.info("Nenhuma venda realizada até o momento.")
+        st.header("Vendas Realizadas")
+        vendas = View.venda_listar()
+        if len(vendas) == 0:
+            st.write("Nenhuma venda realizada até o momento.")
             return
+
         for v in vendas:
-            cliente = ClienteDAO.listar_id(v.get_id_cliente())
-            nome_cliente = cliente.get_nome() if cliente else "Desconhecido"
-            with st.expander(f"Pedido #{v.get_id()} | Cliente: {nome_cliente} | Data: {v.get_data().strftime('%d/%m/%Y %H:%M')} | Total: R$ {v.get_total():.2f}"):
-                itens = View.venda_listar_itens(v.get_id())
-                dados = [{"Produto": (View.produto_listar_id(i.get_id_produto()).get_descricao() if View.produto_listar_id(i.get_id_produto()) else f"Produto #{i.get_id_produto()}"), "Quantidade": i.get_qtd(), "Preço Unit. (R$)": f"{i.get_preco():.2f}", "Subtotal (R$)": f"{i.get_qtd() * i.get_preco():.2f}"} for i in itens]
-                st.dataframe(pd.DataFrame(dados), hide_index=True)
+            cli = View.cliente_listar_id(v.get_id_cliente())
+            nome_cli = cli.get_nome() if cli else "Cliente removido"
+            with st.expander(f"Venda #{v.get_id()} — Cliente: {nome_cli} — {v.get_data().strftime('%d/%m/%Y %H:%M')} — Total: R$ {v.get_total():.2f}"):
+                itens = View.vendaitem_listar_venda(v.get_id())
+                dic = []
+                for vi in itens:
+                    prod = View.produto_listar_id(vi.get_id_produto())
+                    dic.append({
+                        "produto": prod.get_descricao() if prod else "Desconhecido",
+                        "qtd": vi.get_qtd(),
+                        "preco_unitario": vi.get_preco(),
+                        "subtotal": vi.get_qtd() * vi.get_preco()
+                    })
+                st.dataframe(pd.DataFrame(dic), hide_index=True)
